@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="en-us">
   <head>
+    <script>
+    // Block unwanted redirects (game/GD SDK trying to leave the page)
+    (function(){
+      var origOpen = window.open.bind(window);
+      window.open = function(url){ console.log('[block] window.open', url); return null; };
+      try{
+        var oAssign = Location.prototype.assign;
+        var oReplace = Location.prototype.replace;
+        Location.prototype.assign = function(url){ console.log('[block] location.assign', url); };
+        Location.prototype.replace = function(url){ console.log('[block] location.replace', url); };
+      }catch(e){}
+    })();
+    </script>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Unity WebGL Player | Stickman Ragdoll</title>
@@ -9,7 +22,7 @@
     <script src="TemplateData/UnityProgress.js"></script>
     <script src="Build/UnityLoader.js"></script>
     <script>
-      var gameInstance = UnityLoader.instantiate("gameContainer", "Build/stickman-ragdoll.v10.json", {onProgress: UnityProgress});
+      var gameInstance = UnityLoader.instantiate("gameContainer", "Build/stickman-ragdoll.v11.json", {onProgress: UnityProgress});
     </script>
   </head>
   <body>
