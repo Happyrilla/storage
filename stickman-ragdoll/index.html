@@ -2,16 +2,46 @@
 <html lang="en-us">
   <head>
     <script>
-    // Block unwanted redirects (game/GD SDK trying to leave the page)
+    // Block unwanted redirects and GD SDK (redirects to gamedistribution.com on non-allowed hosts)
     (function(){
       var origOpen = window.open.bind(window);
       window.open = function(url){ console.log('[block] window.open', url); return null; };
       try{
-        var oAssign = Location.prototype.assign;
-        var oReplace = Location.prototype.replace;
         Location.prototype.assign = function(url){ console.log('[block] location.assign', url); };
         Location.prototype.replace = function(url){ console.log('[block] location.replace', url); };
       }catch(e){}
+      // Prevent navigation via location.href setter by guarding beforeunload as last resort
+      window.addEventListener('beforeunload', function(e){
+        console.log('[block] beforeunload');
+        e.preventDefault();
+        e.returnValue = '';
+      });
+      // Block GD SDK / ad scripts that trigger the redirect when not on gamedistribution.com
+      var blocked = ['gamedistribution.com/main.min.js','googletagmanager.com','google-analytics.com','googlesyndication.com','imasdk.googleapis.com','js.gamedistribution.com'];
+      var origCreate = document.createElement.bind(document);
+      document.createElement = function(tag){
+        var el = origCreate(tag);
+        if(String(tag).toLowerCase() === 'script'){
+          var origSet = el.setAttribute.bind(el);
+          Object.defineProperty(el, 'src', {
+            set: function(v){
+              if(blocked.some(function(b){ return String(v).indexOf(b) !== -1; })){
+                console.log('[block] script src', v);
+                el._blocked = true;
+                return;
+              }
+              origSet('src', v);
+            },
+            get: function(){ return el.getAttribute('src'); },
+            configurable: true
+          });
+          el.setAttribute = function(name, value){
+            if(String(name).toLowerCase() === 'src') { el.src = value; return; }
+            return origSet(name, value);
+          };
+        }
+        return el;
+      };
     })();
     </script>
     <meta charset="utf-8">
@@ -22,7 +52,7 @@
     <script src="TemplateData/UnityProgress.js"></script>
     <script src="Build/UnityLoader.js"></script>
     <script>
-      var gameInstance = UnityLoader.instantiate("gameContainer", "Build/stickman-ragdoll.v11.json", {onProgress: UnityProgress});
+      var gameInstance = UnityLoader.instantiate("gameContainer", "Build/stickman-ragdoll.v12.json", {onProgress: UnityProgress});
     </script>
   </head>
   <body>
